@@ -1,0 +1,19 @@
+# 编译输出
+bin/
+*.o
+*.out
+
+# 临时文件
+*.mfd
+*.bin
+*.log
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*~
+
+# 系统文件
+.DS_Store
+Thumbs.db
