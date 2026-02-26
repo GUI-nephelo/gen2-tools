@@ -1,4 +1,4 @@
-# Gen2 魔术卡读写工具 Makefile
+# Gen2 MIFARE 魔术卡读写工具 Makefile
 
 CC = gcc
 CFLAGS = -Wall -O2
@@ -7,18 +7,23 @@ LDFLAGS = -lnfc
 SRC_DIR = src
 BIN_DIR = bin
 
-# 主要工具
-TOOLS = gen2_block0 gen2-write write_data
+# 主工具 (对齐 nfc-mfclassic)
+MAIN_TOOL = nfc-mfgen2
 
-all: $(TOOLS)
+# 辅助工具
+UTIL_TOOLS = gen2-block0 gen2-data
 
-gen2_block0: $(SRC_DIR)/gen2_block0.c
+all: $(MAIN_TOOL) $(UTIL_TOOLS)
+
+# 主工具
+nfc-mfgen2: $(SRC_DIR)/nfc-mfgen2.c
 	$(CC) $(CFLAGS) -o $(BIN_DIR)/$@ $< $(LDFLAGS)
 
-gen2-write: $(SRC_DIR)/gen2-write.c
+# 辅助工具
+gen2-block0: $(SRC_DIR)/gen2-block0.c
 	$(CC) $(CFLAGS) -o $(BIN_DIR)/$@ $< $(LDFLAGS)
 
-write_data: $(SRC_DIR)/write_data.c
+gen2-data: $(SRC_DIR)/gen2-data.c
 	$(CC) $(CFLAGS) -o $(BIN_DIR)/$@ $< $(LDFLAGS)
 
 clean:

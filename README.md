@@ -98,12 +98,43 @@ make
 
 ## 工具说明
 
-### gen2_block0 - 快速修改 UID
+### nfc-mfgen2 - 主工具 (对齐 nfc-mfclassic)
 
-专门用于写入 Block 0，修改卡片 UID。
+功能与 `nfc-mfclassic` 相同，但专门支持 Gen2 卡。
 
 ```bash
-./bin/gen2_block0 <dump.mfd>
+./bin/nfc-mfgen2 f|r|w|W a|A|b|B u|U<uid> <dump.mfd> [keys.mfd]
+```
+
+参数说明:
+- `f` - 格式化卡片
+- `r` - 读取卡片到文件
+- `w` - 写入数据区（保护 block 0-2，不修改 UID）
+- `W` - 写入全部（包括 block 0，修改 UID）
+- `a|A|b|B` - 使用 Key A 或 B；小写遇错停止，大写容错
+- `u|U<uid>` - 使用任意 UID 或指定 UID
+
+示例:
+```bash
+# 读取卡片
+./bin/nfc-mfgen2 r a u card.mfd
+
+# 写入数据区（保护 UID）
+./bin/nfc-mfgen2 w a u card.mfd
+
+# 写入全部（修改 UID）
+./bin/nfc-mfgen2 W a u newcard.mfd
+
+# 格式化卡片
+./bin/nfc-mfgen2 f a u dummy.mfd
+```
+
+### gen2-block0 - 快速修改 UID
+
+专门用于写入 Block 0，快速修改 UID。
+
+```bash
+./bin/gen2-block0 <dump.mfd>
 ```
 
 示例:
@@ -111,31 +142,34 @@ make
 # 修改 UID 为 11 22 33 44
 # BCC = 11 ^ 22 ^ 33 ^ 44 = 66
 printf '\x11\x22\x33\x44\x66\x08\x04\x00\x04\xe1\x74\xe7\xfa\xcf\xe1\x90' > new_uid.bin
-./bin/gen2_block0 new_uid.bin
+./bin/gen2-block0 new_uid.bin
 ```
 
-### gen2-write - 完整卡片读写
+### gen2-data - 单块写入
 
-功能类似 `nfc-mfclassic`，但专门针对 Gen2 卡优化。
+写入单个数据块。
 
 ```bash
-./bin/gen2-write r <dump.mfd>           # 读取卡片
-./bin/gen2-write w <dump.mfd> [keys]    # 写入数据区（保护 UID）
-./bin/gen2-write W <dump.mfd> [keys]    # 写入全部（含 UID）
-./bin/gen2-write f                      # 格式化卡片
+./bin/gen2-data <块号> <数据文件|hex字符串> [密钥A]
 ```
 
-模式说明:
-- `r` - 读取整张卡片
-- `w` - 写入数据区，跳过 Block 0-2
-- `W` - 写入整张卡片，包括 Block 0
-- `f` - 格式化
-
-### write_data - 单块写入
-
+示例:
 ```bash
-./bin/write_data <块号> <数据文件|hex字符串> [密钥A]
+# 从文件写入块 4
+./bin/gen2-data 4 data.bin
+
+# 用 hex 字符串写入
+./bin/gen2-data 4 "00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F"
 ```
+
+## 与 nfc-mfclassic 对比
+
+| 命令 | nfc-mfclassic | nfc-mfgen2 |
+|------|---------------|------------|
+| 读取 | `r a u card.mfd` | `r a u card.mfd` |
+| 写入数据 | `w a u card.mfd` | `w a u card.mfd` |
+| 写入 UID | `W a u card.mfd` (Gen1) | `W a u card.mfd` (Gen2) |
+| 格式化 | `f A u dummy.mfd` | `f a u dummy.mfd` |
 
 ## 依赖
 
@@ -154,11 +188,11 @@ gen2-tools/
 ├── Makefile
 ├── README.md
 ├── src/
-│   ├── gen2_block0.c
-│   ├── gen2-write.c
-│   └── write_data.c
-├── bin/
-└── old/
+│   ├── nfc-mfgen2.c      # 主工具
+│   ├── gen2-block0.c     # Block 0 写入
+│   └── gen2-data.c       # 单块写入
+├── bin/                   # 编译输出
+└── old/                   # 旧版本参考
 ```
 
 ## 许可证
