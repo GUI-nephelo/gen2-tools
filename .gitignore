@@ -3,10 +3,15 @@ bin/
 *.o
 *.out
 
+# 测试二进制
+tests/unit/test_helpers
+tests/integration/test_cli
+
 # 临时文件
 *.mfd
 *.bin
 *.log
+*.key
 
 # IDE
 .vscode/

@@ -140,8 +140,8 @@ make
 示例:
 ```bash
 # 修改 UID 为 11 22 33 44
-# BCC = 11 ^ 22 ^ 33 ^ 44 = 66
-printf '\x11\x22\x33\x44\x66\x08\x04\x00\x04\xe1\x74\xe7\xfa\xcf\xe1\x90' > new_uid.bin
+# BCC = 11 ^ 22 ^ 33 ^ 44 = 44
+printf '\x11\x22\x33\x44\x44\x08\x04\x00\x04\xe1\x74\xe7\xfa\xcf\xe1\x90' > new_uid.bin
 ./bin/gen2-block0 new_uid.bin
 ```
 
@@ -190,10 +190,86 @@ gen2-tools/
 ├── src/
 │   ├── nfc-mfgen2.c      # 主工具
 │   ├── gen2-block0.c     # Block 0 写入
-│   └── gen2-data.c       # 单块写入
+│   ├── gen2-data.c       # 单块写入
+│   ├── gen2-write.c      # 共享库实现
+│   └── gen2-write.h      # 共享库头文件
+├── tests/
+│   ├── unit/              # 单元测试
+│   │   └── test_helpers.c
+│   ├── integration/       # 集成测试
+│   │   └── test_cli.c
+│   ├── e2e/               # 端到端测试 (需要硬件)
+│   │   └── *.sh
+│   ├── fixtures/          # 测试数据文件
+│   │   └── *.bin
+│   └── README.md          # 详细测试文档
 ├── bin/                   # 编译输出
 └── old/                   # 旧版本参考
 ```
+
+## 测试
+
+项目包含单元测试、集成测试和 E2E 测试。详细文档见 [tests/README.md](tests/README.md)。
+
+```bash
+make test          # 运行单元测试和集成测试
+make test-e2e      # 运行 E2E 测试 (需要 NFC 硬件)
+```
+
+## 故障排除
+
+### 常见问题
+
+**Q: 认证失败**
+
+可能原因:
+1. 密钥不正确 - 尝试使用默认密钥 `FFFFFFFFFFFF`
+2. 卡片不是 Gen2 魔术卡 - 检查卡片类型
+3. Access Bits 配置异常 - 可能需要恢复默认 trailer
+
+**Q: 写入 Block 0 失败**
+
+可能原因:
+1. 卡片是普通 MIFARE 卡（非魔术卡），Block 0 不可写
+2. 卡片是 Gen1 (CUID) 卡，需要使用 `nfc-mfclassic W` 命令
+3. NFC 设备不支持 - 确认读卡器驱动正常
+
+**Q: 无法检测到卡片**
+
+检查步骤:
+1. 确认读卡器已连接: `lsusb`
+2. 检查 libnfc 配置: `/etc/nfc/libnfc.conf`
+3. 确认卡片放置在读卡器感应区
+
+**Q: BCC 校验错误**
+
+Block 0 的 BCC 字节必须等于 UID 四字节的异或值:
+```
+BCC = UID[0] ^ UID[1] ^ UID[2] ^ UID[3]
+```
+
+例如 UID `11 22 33 44` 的 BCC 应为 `0x44`。
+
+## 安全警告
+
+⚠️ **重要安全提示**
+
+1. **仅用于授权测试**: 本工具仅限用于安全研究、授权渗透测试和教育目的
+
+2. **UID 克隆风险**: 修改 UID 可能导致:
+   - 门禁系统绕过
+   - 支付系统欺诈
+   - 身份冒用
+
+3. **Access Bits 锁定风险**: 错误配置 Sector Trailer 的 Access Bits 可能导致:
+   - 扇区永久锁定
+   - 密钥无法恢复
+   - 卡片报废
+
+4. **法律合规**: 使用本工具前请确保:
+   - 获得卡片所有者授权
+   - 遵守当地法律法规
+   - 不用于非法目的
 
 ## 许可证
 
